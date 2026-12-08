@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UrgenceSang Togo — Démo Interactive</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --slate: #1e293b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-light: #f0fdfa;
+      --coral: #e11d48;
+      --coral-dark: #be123c;
+      --coral-light: #fff1f2;
+      --bg: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --green: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* Barre supérieure */
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 16px;
+      border-bottom: 3px solid var(--teal);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .brand { font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .brand span { color: #5eead4; }
+    .badge-demo { background: var(--coral); font-size: 0.68rem; padding: 2px 7px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Sélecteur de vue (Demandeur vs Hôpital) */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--slate); padding: 4px; border-radius: 8px; }
+    .tab-btn {
+      border: none; padding: 8px; border-radius: 6px; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; background: transparent; color: #94a3b8; transition: 0.2s;
+    }
+    .tab-btn.active.patient { background: var(--coral); color: #fff; }
+    .tab-btn.active.hospital { background: var(--teal); color: #fff; }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+
+    /* Notifications animées */
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(120px);
+      background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      border-left: 4px solid var(--teal); z-index: 999; transition: transform 0.3s ease;
+      width: 90%; max-width: 420px; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Cartes & Sections */
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+    }
+    .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; color: var(--navy); display: flex; justify-content: space-between; align-items: center; }
+
+    /* Grille Groupes Sanguins */
+    .blood-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .blood-btn {
+      padding: 12px 4px; border: 2px solid var(--border); border-radius: 10px;
+      background: #fff; font-size: 1.05rem; font-weight: 800; color: var(--navy);
+      cursor: pointer; transition: 0.15s;
+    }
+    .blood-btn.selected {
+      background: var(--coral); border-color: var(--coral); color: #fff;
+      transform: scale(1.03); box-shadow: 0 4px 10px rgba(225,29,72,0.3);
+    }
+
+    /* Barre GPS */
+    .gps-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--teal-light); border: 1px solid #99f6e4; padding: 9px 12px;
+      border-radius: 8px; font-size: 0.82rem; color: var(--teal-dark);
+    }
+    .gps-btn {
+      background: var(--teal); color: #fff; border: none; padding: 6px 10px;
+      border-radius: 6px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+    }
+
+    /* Liste Hôpitaux */
+    .hosp-item {
+      border: 1px solid #e2e8f0; border-left: 4px solid var(--teal); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px; background: #fff;
+    }
+    .hosp-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .hosp-name { font-weight: 700; font-size: 0.96rem; color: var(--navy); }
+    .hosp-dist { background: #f1f5f9; color: var(--slate); font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 12px; white-space: nowrap; }
+    .hosp-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+    .hosp-footer { display: flex; justify-content: space-between; align-items: center; }
+    .stock-pill { background: #dcfce7; color: var(--green); font-weight: 800; font-size: 0.82rem; padding: 4px 10px; border-radius: 20px; }
+    .btn-reserve {
+      background: var(--coral); color: #fff; border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+    .btn-reserve:active { background: var(--coral-dark); }
+
+    /* Ticket de réservation */
+    .ticket {
+      background: var(--navy); color: #fff; border-radius: 14px; padding: 18px;
+      border-top: 5px solid var(--coral); margin-bottom: 14px; text-align: center;
+    }
+    .ticket-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #5eead4; font-weight: 700; }
+    .ticket-code {
+      font-size: 2rem; font-weight: 900; letter-spacing: 2px; color: #fff;
+      background: var(--slate); border: 2px dashed #5eead4; border-radius: 10px;
+      padding: 10px; margin: 10px 0;
+    }
+    .ticket-info { font-size: 0.85rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px; }
+    .ticket-timer { background: var(--coral); display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; margin-bottom: 12px; }
+    .ticket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-outline {
+      background: transparent; border: 1px solid #5eead4; color: #5eead4;
+      padding: 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; text-decoration: none; display: block;
+    }
+
+    /* Modale de réservation */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.7); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 400px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: var(--slate); }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem;
+    }
+    .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .btn-cancel { background: #e2e8f0; color: var(--slate); border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-confirm { background: var(--coral); color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    /* Espace Hôpital */
+    .stock-admin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stock-box {
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: #f8fafc;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 6px; border: none; font-weight: 800;
+      font-size: 1rem; cursor: pointer; background: var(--navy); color: #fff;
+    }
+    .res-card {
+      border: 1px solid #cbd5e1; border-left: 4px solid var(--coral); border-radius: 8px;
+      padding: 10px; margin-bottom: 8px; background: #fff; font-size: 0.84rem;
+    }
+    .res-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: #fff; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">🩸 Urgence<span>Sang</span> Togo <span class="badge-demo">Prototype</span></div>
+    <div style="font-size:0.75rem; color:#94a3b8;">Lomé • Temps Réel</div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active patient" id="tabPatient" onclick="switchView('patient')">🚨 Chercher du Sang</button>
+    <button class="tab-btn hospital" id="tabHospital" onclick="switchView('hospital')">🏥 Espace Hôpital</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ================= VUE DEMANDEUR ================= -->
+  <div id="viewPatient">
+
+    <!-- Ticket actif si réservation faite -->
+    <div id="activeTicketContainer" class="hidden"></div>
+
+    <div class="card">
+      <div class="card-title">1. Quel groupe sanguin recherchez-vous ?</div>
+      <div class="blood-grid" id="bloodGrid"></div>
+
+      <div class="gps-bar">
+        <span id="gpsStatus">📍 Position : <strong>Centre Lomé (Défaut)</strong></span>
+        <button class="gps-btn" onclick="detectGPS()">Actualiser GPS</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>2. Hôpitaux proches avec stock (<span id="selectedGroupLabel">O+</span>)</span>
+        <span id="resultCount" style="font-size:0.8rem; color:var(--teal-dark);"></span>
+      </div>
+      <div id="hospitalList"></div>
+    </div>
+  </div>
+
+  <!-- ================= VUE HÔPITAL ================= -->
+  <div id="viewHospital" class="hidden">
+    <div class="card">
+      <div class="card-title">Établissement connecté</div>
+      <select id="adminHospSelect" onchange="renderHospitalDashboard()" style="width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); font-weight:700;">
+        <option value="h1">CHU Sylvanus Olympio (Tokoin)</option>
+        <option value="h2">CHU Campus (Lomé)</option>
+        <option value="h3">Hôpital Secondaire de Bè</option>
+        <option value="h4">Clinique Biasa (Nyékonakpoè)</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Stock disponible par groupe sanguin</div>
+      <div class="stock-admin-grid" id="adminStockGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Commandes &amp; Retraits au guichet</div>
+      <div id="adminResList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modale Réservation -->
+<div class="modal-backdrop" id="reserveModal">
+  <div class="modal">
+    <h3 style="margin-bottom:4px; color:var(--navy);" id="modalHospName">Réserver des poches</h3>
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;" id="modalSub"></p>
+
+    <div class="form-group">
+      <label>Nombre de poches souhaitées</label>
+      <select id="reqUnits"></select>
+    </div>
+    <div class="form-group">
+      <label>Nom du patient ou du proche</label>
+      <input type="text" id="reqName" placeholder="Ex: Mensah Kossi" />
+    </div>
+    <div class="form-group">
+      <label>Numéro de téléphone (WhatsApp / Appel)</label>
+      <input type="tel" id="reqPhone" placeholder="Ex: +228 90 00 00 00" />
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn-confirm" onclick="confirmReservation()">Valider &amp; Obtenir Code</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+  let selectedGroup = "O+";
+  let userCoords = { lat: 6.1375, lng: 1.2123 }; // Centre Lomé par défaut
+  let targetHospitalId = null;
+
+  // Données simulées réalistes à Lomé
+  let hospitals = [
+    {
+      id: "h1",
+      name: "CHU Sylvanus Olympio",
+      area: "Tokoin, Lomé — Banque de Sang Centrale (24h/24)",
+      phone: "+22822212501",
+      lat: 6.1446,
+      lng: 1.2136,
+      stock: { "O+": 14, "O-": 3, "A+": 9, "A-": 2, "B+": 7, "B-": 1, "AB+": 4, "AB-": 1 }
+    },
+    {
+      id: "h2",
+      name: "CHU Campus",
+      area: "Boulevard Gnassingbé Eyadéma, Lomé (24h/24)",
+      phone: "+22822257768",
+      lat: 6.1731,
+      lng: 1.2139,
+      stock: { "O+": 10, "O-": 2, "A+": 6, "A-": 0, "B+": 5, "B-": 2, "AB+": 3, "AB-": 0 }
+    },
+    {
+      id: "h3",
+      name: "Hôpital Secondaire de Bè",
+      area: "Bè, Lomé — Service Urgences & Labo",
+      phone: "+22822270312",
+      lat: 6.1369,
+      lng: 1.2464,
+      stock: { "O+": 6, "O-": 0, "A+": 4, "A-": 1, "B+": 3, "B-": 0, "AB+": 2, "AB-": 0 }
+    },
+    {
+      id: "h4",
+      name: "Clinique Biasa",
+      area: "Nyékonakpoè, Lomé — Permanence 24h/24",
+      phone: "+22822211137",
+      lat: 6.1318,
+      lng: 1.2062,
+      stock: { "O+": 5, "O-": 1, "A+": 3, "A-": 0, "B+": 2, "B-": 1, "AB+": 1, "AB-": 1 }
+    }
+  ];
+
+  let reservations = [];
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    if (navigator.vibrate) navigator.vibrate(60);
+    setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function switchView(view) {
+    document.getElementById("viewPatient").classList.toggle("hidden", view !== "patient");
+    document.getElementById("viewHospital").classList.toggle("hidden", view !== "hospital");
+    document.getElementById("tabPatient").classList.toggle("active", view === "patient");
+    document.getElementById("tabHospital").classList.toggle("active", view === "hospital");
+    if (view === "hospital") renderHospitalDashboard();
+    else renderHospitals();
+  }
+
+  // Formule de Haversine (calcul distance km)
+  function getDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+  }
+
+  function detectGPS() {
+    if (!navigator.geolocation) {
+      showToast("GPS non supporté sur ce navigateur.");
+      return;
+    }
+    document.getElementById("gpsStatus").innerHTML = "📡 Recherche satellite GPS...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        document.getElementById("gpsStatus").innerHTML = "📍 Position GPS : <strong>Activée (Temps réel)</strong>";
+        showToast("Position GPS mise à jour !");
+        renderHospitals();
+      },
+      () => {
+        document.getElementById("gpsStatus").innerHTML = "📍 Position : <strong>Centre Lomé (Mode secours)</strong>";
+        showToast("GPS refusé : position centrée sur Lomé.");
+      }
+    );
+  }
+
+  function renderBloodButtons() {
+    const grid = document.getElementById("bloodGrid");
+    grid.innerHTML = BLOOD_GROUPS.map(bg => `
+      <button class="blood-btn ${bg === selectedGroup ? 'selected' : ''}" onclick="selectBlood('${bg}')">${bg}</button>
+    `).join("");
+  }
+
+  function selectBlood(bg) {
+    selectedGroup = bg;
+    document.getElementById("selectedGroupLabel").textContent = bg;
+    renderBloodButtons();
+    renderHospitals();
+  }
+
+  function renderHospitals() {
+    const list = document.getElementById("hospitalList");
+    const available = hospitals
+      .map(h => ({ ...h, distance: parseFloat(getDistanceKm(userCoords.lat, userCoords.lng, h.lat, h.lng)), qty: h.stock[selectedGroup] }))
+      .filter(h => h.qty > 0)
+      .sort((a, b) => a.distance - b.distance);
+
+    document.getElementById("resultCount").textContent = `${available.length} hôpital(aux) disponible(s)`;
+
+    if (available.length === 0) {
+      list.innerHTML = `<p style="text-align:center; color:var(--coral); font-weight:700; padding:16px 0;">Aucune poche ${selectedGroup} disponible actuellement à proximité.</p>`;
+      return;
+    }
+
+    list.innerHTML = available.map(h => `
+      <div class="hosp-item">
+        <div class="hosp-header">
+          <div class="hosp-name">${h.name}</div>
+          <div class="hosp-dist">📍 à ${h.distance} km</div>
+        </div>
+        <div class="hosp-meta">${h.area}</div>
+        <div class="hosp-footer">
+          <span class="stock-pill">🩸 ${h.qty} poche(s) ${selectedGroup}</span>
+          <button class="btn-reserve" onclick="openReserveModal('${h.id}')">Réserver</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function openReserveModal(hospId) {
+    targetHospitalId = hospId;
+    const h = hospitals.find(x => x.id === hospId);
+    const maxQty = Math.min(h.stock[selectedGroup], 4);
+    document.getElementById("modalHospName").textContent = h.name;
+    document.getElementById("modalSub").textContent = `Groupe sanguin : ${selectedGroup} (${h.stock[selectedGroup]} poches en stock)`;
+
+    let opts = "";
+    for (let i = 1; i <= maxQty; i++) {
+      opts += `<option value="${i}">${i} poche${i > 1 ? 's' : ''}</option>`;
+    }
+    document.getElementById("reqUnits").innerHTML = opts;
+    document.getElementById("reserveModal").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("reserveModal").classList.remove("open");
+  }
+
+  function confirmReservation() {
+    const units = parseInt(document.getElementById("reqUnits").value, 10);
+    const name = document.getElementById("reqName").value.trim() || "Patient Urgence";
+    const phone = document.getElementById("reqPhone").value.trim() || "+228 90 00 00 00";
+    const h = hospitals.find(x => x.id === targetHospitalId);
+
+    if (h.stock[selectedGroup] < units) {
+      showToast("Stock insuffisant, veuillez réessayer.");
+      return;
+    }
+
+    // Décrémentation transactionnelle du stock
+    h.stock[selectedGroup] -= units;
+    const code = "SNG-" + Math.floor(1000 + Math.random() * 9000);
+
+    const newRes = {
+      code,
+      hospitalId: h.id,
+      hospitalName: h.name,
+      hospitalPhone: h.phone,
+      lat: h.lat,
+      lng: h.lng,
+      bloodGroup: selectedGroup,
+      units,
+      name,
+      phone,
+      status: "EN PRÉPARATION"
+    };
+    reservations.unshift(newRes);
+
+    closeModal();
+    renderTicket(newRes);
+    renderHospitals();
+    showToast(`✅ Réservation ${code} confirmée !`);
+  }
+
+  function renderTicket(res) {
+    const box = document.getElementById("activeTicketContainer");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="ticket">
+        <div class="ticket-label">Numéro de retrait à présenter à l'hôpital</div>
+        <div class="ticket-code">${res.code}</div>
+        <div class="ticket-timer">⏱ Valable 60 min • Statut : ${res.status}</div>
+        <div class="ticket-info">
+          <strong>${res.hospitalName}</strong><br>
+          Commande : <strong>${res.units} poche(s) ${res.bloodGroup}</strong> • Demandeur : ${res.name}
+        </div>
+        <div class="ticket-actions">
+          <a class="btn-outline" href="tel:${res.hospitalPhone}">📞 Appeler Hôpital</a>
+          <a class="btn-outline" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${res.lat},${res.lng}">🗺 Itinéraire GPS</a>
+        </div>
+      </div>
+    `;
+  }
+
+  // ================= LOGIQUE ESPACE HÔPITAL =================
+  function renderHospitalDashboard() {
+    const hospId = document.getElementById("adminHospSelect").value;
+    const h = hospitals.find(x => x.id === hospId);
+
+    document.getElementById("adminStockGrid").innerHTML = BLOOD_GROUPS.map(bg => `
+      <div class="stock-box">
+        <strong style="font-size:0.95rem; color:var(--navy);">${bg}</strong>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="updateStock('${hospId}', '${bg}', -1)">-</button>
+          <span style="font-weight:800; min-width:20px; text-align:center;">${h.stock[bg]}</span>
+          <button class="qty-btn" style="background:var(--teal);" onclick="updateStock('${hospId}', '${bg}', 1)">+</button>
+        </div>
+      </div>
+    `).join("");
+
+    const hospRes = reservations.filter(r => r.hospitalId === hospId);
+    const resContainer = document.getElementById("adminResList");
+
+    if (hospRes.length === 0) {
+      resContainer.innerHTML = `<p style="font-size:0.83rem; color:var(--muted);">Aucune réservation en cours pour cet établissement. Faites un test depuis l'onglet « Chercher du Sang ».</p>`;
+      return;
+    }
+
+    resContainer.innerHTML = hospRes.map(r => `
+      <div class="res-card">
+        <div style="display:flex; justify-content:space-between; font-weight:800;">
+          <span style="color:var(--coral);">${r.code} — ${r.units}x ${r.bloodGroup}</span>
+          <span>${r.status}</span>
+        </div>
+        <div style="color:var(--muted); margin-top:3px;">Demandeur : ${r.name} (${r.phone})</div>
+        ${r.status !== 'RETIRÉE' ? `
+          <div class="res-actions">
+            <button class="btn-sm" style="background:var(--teal);" onclick="setResStatus('${r.code}', 'PRÊTE AU GUICHET')">✔ Marquer Prête</button>
+            <button class="btn-sm" style="background:var(--green);" onclick="setResStatus('${r.code}', 'RETIRÉE')">🤝 Valider Retrait</button>
+          </div>
+        ` : `<div style="color:var(--green); font-weight:700; margin-top:5px;">✅ Poche remise au client</div>`}
+      </div>
+    `).join("");
+  }
+
+  function updateStock(hospId, bg, delta) {
+    const h = hospitals.find(x => x.id === hospId);
+    if (h.stock[bg] + delta < 0) return;
+    h.stock[bg] += delta;
+    renderHospitalDashboard();
+    showToast(`Stock ${bg} mis à jour : ${h.stock[bg]} poche(s)`);
+  }
+
+  function setResStatus(code, newStatus) {
+    const r = reservations.find(x => x.code === code);
+    if (!r) return;
+    r.status = newStatus;
+    renderHospitalDashboard();
+    renderTicket(r);
+    showToast(`Commande ${code} : ${newStatus}`);
+  }
+
+  // Initialisation
+  renderBloodButtons();
+  renderHospitals();
+</script>
+</body>
+</html>
